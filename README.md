@@ -81,7 +81,7 @@ export class CreateCatsCollection implements IMongoMigration {
 }
 ```
 
-After creating a migration file, import it in your CLI file and add an instance to the `migrations` array.
+If you write a migration file manually, import it in your CLI file and add an instance to the `migrations` array. Files created with `migration:create` are registered automatically.
 
 ```ts
 migrations: [new CreateCatsCollection()]
@@ -152,7 +152,7 @@ You can also use the named option:
 npm run migration-mongo:create -- --name AddUserIndex
 ```
 
-The file is created inside `migrationsPath`. After the file is created, import the generated class in your CLI file and add it to the `migrations` array.
+The file is created inside `migrationsPath`, and `migration:create` adds its import and instance to the `migrations` array in the TypeScript CLI file used to run the command. The CLI must pass `migrations` as a literal array to `runMongoMigrationCLI`; run the create command through the TypeScript source CLI (for example, using `ts-node`).
 
 ## Configuration
 
@@ -188,6 +188,6 @@ The structure is only a recommendation. The CLI file can live anywhere as long a
 
 - New migration versions use the UTC timestamp format `YYYYMMDDHHmmssSSS` (milliseconds), so lexical sorting follows creation time.
 - Existing migrations can keep their current versions. Do not rename a migration or change its version after it has been applied.
-- `migration:create` creates the file but does not automatically update your CLI file.
+- `migration:create` creates the file and registers it in the CLI's `migrations` array automatically. Run it through the TypeScript source CLI, not the compiled JavaScript file.
 - Rollback depends on the `down` method. Write it carefully and test it before using it in production.
 - In production, run migrations before starting the application or as a separate deployment step.

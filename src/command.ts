@@ -2,9 +2,10 @@ import { bold, green, red } from 'colorette'
 import inquirer from 'inquirer'
 import { Command, CommandRunner, Option } from 'nest-commander'
 import { MongoMigrationRunner } from './runner'
-import { join } from 'path'
-import { existsSync, writeFileSync } from 'fs'
+import { existsSync, readFileSync, writeFileSync } from 'fs'
+import { extname, resolve } from 'path'
 import { DEFAULT_MIGRATION_NAMING, formatMigrationName } from './naming'
+import { addMigrationToCliSource } from './cli-updater'
 
 @Command({ name: 'migration:run', options: { isDefault: true } })
 export class MigrationRunCommand extends CommandRunner {
@@ -128,34 +129,46 @@ export class MigrationCreateCommand extends CommandRunner {
       name,
       naming?.file ?? DEFAULT_MIGRATION_NAMING.file
     )}.ts`;
-    const filePath = join(migrationsDir, fileName);
-
+    const filePath = resolve(migrationsDir, fileName);
     if (existsSync(filePath)) {
       throw new Error(`Migration ${fileName} already exists`)
     }
 
+    const cliPath = this.getCliPath();
+    const cliSource = readFileSync(cliPath, 'utf8');
+    const updatedCliSource = addMigrationToCliSource(cliSource, cliPath, filePath, className);
     const content = this.generateTemplate(className, version);
+
     writeFileSync(filePath, content);
+    try {
+      writeFileSync(cliPath, updatedCliSource);
+    } catch (error) {
+      throw new Error(
+        `Migration was created at ${filePath}, but the CLI file could not be updated at ${cliPath}: ${String(error)}`
+      );
+    }
 
-    console.log(green(`✅ Migration created: ${bold(fileName)}`));
+    console.log(green(`✅ Migration created and added to CLI: ${bold(fileName)}`));
     console.log(`📁 Path: ${filePath}`);
-    console.log(green(`\n💡 import { ${className} } from './${fileName.replace('.ts', '')}'
-
-runMongoMigrationCLI({
-  uri: process.env.MONGO_URL as string,
-  dbName: process.env.MONGO_DATABASE as string,
-  changelogCollection: 'changelog',
-  migrations: [
-    // ... other migrations
-    new ${className}() ${bold(`Add this line`)}
-  ],
-  logLevels: ['warn', 'error'],
-  migrationsPath: path.resolve(__dirname)
-})
-`));
-  console.log(green(`\n✨ Don't forget to run the migration:`));
-  console.log(`  npm run migration-mongo:run`);
-
+    console.log(`🧭 CLI updated: ${cliPath}`);
+    console.log(green(`\n✨ Don't forget to run the migration:`));
+    console.log(`  npm run migration-mongo:run`);
+  }
+  private getCliPath(): string {
+    const entrypoint = process.argv[1];
+    if (!entrypoint) {
+      throw new Error('Could not determine the CLI file from process.argv[1]');
+    }
+    const cliPath = resolve(entrypoint);
+    if (extname(cliPath).toLowerCase() !== '.ts') {
+      throw new Error(
+        `migration:create must run through the TypeScript CLI source file. Received: ${cliPath}`
+      );
+    }
+    if (!existsSync(cliPath)) {
+      throw new Error(`CLI file does not exist: ${cliPath}`);
+    }
+    return cliPath;
   }
 
   private async getName(options: MigrationCreateOptions | undefined, passedParams: string[]): Promise<string> {
