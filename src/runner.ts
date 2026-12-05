@@ -3,6 +3,7 @@ import { Db } from 'mongodb'
 import { bold, green, red, yellow } from 'colorette'
 import { MongoClient } from 'mongodb'
 import { IMongoMigration, IMongoMigrationRunner } from './adapter'
+import { MigrationNamingOptions } from './naming'
 export class MongoMigrationRunner implements IMongoMigrationRunner {
   private context = bold(green(MongoMigrationRunner.name))
   private client!: MongoClient
@@ -76,16 +77,23 @@ export class MongoMigrationRunner implements IMongoMigrationRunner {
   public getCollection = (migrations: IMongoMigration[], direction: 'up' | 'down') => {
     const changelog = this.db.collection(this.config.changelogCollection)
 
-    const sorted = migrations.sort((a, b) =>
+    const sorted = [...migrations].sort((a, b) =>
       direction === 'up' ? a.version.localeCompare(b.version) : b.version.localeCompare(a.version)
     )
     return { sorted, changelog }
   }
 
   public async getChangeLog() {
-    await this.connect()
-    const changelog = this.db.collection(this.config.changelogCollection).find()
-    return changelog.sort({ appliedAt: -1 })
+    try {
+      await this.connect()
+      return await this.db
+        .collection(this.config.changelogCollection)
+        .find()
+        .sort({ appliedAt: -1 })
+        .toArray()
+    } finally {
+      await this.close()
+    }
   }
 
   private async connect() {
@@ -105,4 +113,5 @@ export type MongoMigrationRunnerConfig = {
   changelogCollection: string
   migrations: IMongoMigration[],
   migrationsPath: string
+  naming?: MigrationNamingOptions
 }

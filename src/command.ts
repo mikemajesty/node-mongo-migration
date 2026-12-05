@@ -4,6 +4,7 @@ import { Command, CommandRunner, Option } from 'nest-commander'
 import { MongoMigrationRunner } from './runner'
 import { join } from 'path'
 import { existsSync, writeFileSync } from 'fs'
+import { DEFAULT_MIGRATION_NAMING, formatMigrationName } from './naming'
 
 @Command({ name: 'migration:run', options: { isDefault: true } })
 export class MigrationRunCommand extends CommandRunner {
@@ -18,7 +19,6 @@ export class MigrationRunCommand extends CommandRunner {
 
 @Command({ name: 'migration:rollback' })
 export class MigrationRollbackCommand extends CommandRunner {
-  private context = bold(green(MigrationRollbackCommand.name))
   constructor(private runner: MongoMigrationRunner) {
     super()
   }
@@ -28,18 +28,17 @@ export class MigrationRollbackCommand extends CommandRunner {
     if (version) {
       const migration = this.runner.config.migrations.find((m) => m.version === version)
       if (!migration) {
-        console.error(`${this.context} - Migration with version ${bold(version)} ${red(' not found.')}\n`)
-        process.exit(0)
+        throw new Error(`Migration with version ${version} not found.`)
       }
       await this.runner.runMigrations([migration], 'down')
-      process.exit(0)
+      return
     }
     throw new Error(`Version parameter is required for rollback. Use --version=VERSION`)
   }
 
   private async askVersion(): Promise<string> {
-    const changelog = await this.runner.getChangeLog()
-    const appliedVersions = (await changelog.toArray()).map((m) => m.version.concat(` - `).concat(m.name))
+    const appliedMigrations = await this.runner.getChangeLog()
+    const appliedVersions = appliedMigrations.map((m) => m.version.concat(` - `).concat(m.name))
 
     if (appliedVersions.length === 0) {
       const answer = await inquirer.prompt([
@@ -92,14 +91,12 @@ const MIGRATION_NAME_REGEX = /^[A-Za-z][A-Za-z0-9]*$/;
 
 function validateName(name: string, context: string): void {
   if (!name || name.trim() === '') {
-    console.error(red(`❌ [${context}] Migration name is required`));
-    process.exit(1);
+    throw new Error(`${context}: Migration name is required`)
   }
-
   if (!MIGRATION_NAME_REGEX.test(name)) {
-    console.error(red(`❌ [${context}] Name must start with a letter and contain only letters and numbers`));
-    console.error(red(`   Example: "AddUserIndex", "CreateRole", "UpdateCatTable"`));
-    process.exit(1);
+    throw new Error(
+      `${context}: Name must start with a letter and contain only letters and numbers. Example: AddUserIndex`
+    )
   }
 }
 
@@ -121,23 +118,27 @@ export class MigrationCreateCommand extends CommandRunner {
       );
     }
 
-    const version = this.getNextVersion();
-    const versionPadded = this.padNumber(version);
-    const className = this.toPascalCase(name);
-    const fileName = `${versionPadded}_${this.toSnakeCase(name)}.ts`;
+    const version = this.getTimestampVersion();
+    const naming = this.runner.config.naming;
+    const className = formatMigrationName(
+      name,
+      naming?.class ?? DEFAULT_MIGRATION_NAMING.class
+    );
+    const fileName = `${version}_${formatMigrationName(
+      name,
+      naming?.file ?? DEFAULT_MIGRATION_NAMING.file
+    )}.ts`;
     const filePath = join(migrationsDir, fileName);
 
     if (existsSync(filePath)) {
-      console.error(red(`❌ Migration ${fileName} already exists`));
-      process.exit(1);
+      throw new Error(`Migration ${fileName} already exists`)
     }
 
-    const content = this.generateTemplate(className, versionPadded);
+    const content = this.generateTemplate(className, version);
     writeFileSync(filePath, content);
 
     console.log(green(`✅ Migration created: ${bold(fileName)}`));
     console.log(`📁 Path: ${filePath}`);
-    console.log(`📊 Next available number: ${this.padNumber(version + 1)}`);
     console.log(green(`\n💡 import { ${className} } from './${fileName.replace('.ts', '')}'
 
 runMongoMigrationCLI({
@@ -180,29 +181,9 @@ runMongoMigrationCLI({
     return answer.name;
   }
 
-  private getNextVersion(): number {
-    const numbers = this.runner.config.migrations.map((m) => {
-      const num = parseInt(m.version.replace(/\D/g, ''), 10);
-      return isNaN(num) ? 0 : num;
-    });
-
-    const maxNumber = numbers.length > 0 ? Math.max(...numbers) : 0;
-    return maxNumber + 1;
-  }
-
-  private padNumber(num: number): string {
-    return String(num).padStart(4, '0');
-  }
-
-  private toSnakeCase(str: string): string {
-    return str
-      .replace(/([a-z])([A-Z])/g, '$1-$2')
-      .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
-      .toLowerCase();
-  }
-
-  private toPascalCase(str: string): string {
-    return str.charAt(0).toUpperCase() + str.slice(1);
+  private getTimestampVersion(): string {
+    // UTC timestamp with millisecond precision, formatted for lexical sorting.
+    return new Date().toISOString().replace(/\D/g, '').slice(0, 17);
   }
 
   private generateTemplate(className: string, version: string): string {

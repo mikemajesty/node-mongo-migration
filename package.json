@@ -48,7 +48,7 @@
     "@nestjs/common": "latest",
     "colorette": "^2.0.20",
     "fs": "^0.0.1-security",
-    "inquirer": "^14.2.3",
+    "inquirer": "^14.3.1",
     "nest-commander": "^3.21.0",
     "path": "^0.12.7"
   },
@@ -58,10 +58,10 @@
   "devDependencies": {
     "@jest/globals": "^30.5.2",
     "@types/jest": "^30.0.0",
-    "@types/node": "^26.6.4",
+    "@types/node": "^26.6.11",
     "jest": "^30.5.2",
-    "mongodb": "^7.7.0",
-    "ts-jest": "^29.4.14",
+    "mongodb": "^7.10.0",
+    "ts-jest": "^29.4.15",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   },

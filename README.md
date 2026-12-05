@@ -7,7 +7,7 @@ It provides a small CLI for creating migrations, running pending migrations, che
 ## Features
 
 - Class-based TypeScript migrations
-- Sequential string versions such as `0001`, `0002`, `0010`
+- Timestamp string versions such as `20260315143000123`
 - Configurable MongoDB changelog collection
 - Idempotent `migration:run` command that skips already applied migrations
 - Interactive rollback from the list of applied migrations
@@ -36,15 +36,19 @@ Example: `src/infra/database/mongo/migrations/cli.ts`
 import { runMongoMigrationCLI } from '@mikemajesty/mongo-migration'
 import 'dotenv/config'
 import path from 'path'
-import { CreateCatsCollection } from './0001_create-cats-collection'
+import { CreateCatsCollection } from './20260315143000123-create-cats-collection'
 
 runMongoMigrationCLI({
 	uri: process.env.MONGO_URL as string,
 	dbName: process.env.MONGO_DATABASE as string,
 	changelogCollection: 'changelog',
 	migrations: [new CreateCatsCollection()],
+	migrationsPath: path.resolve(__dirname),
+	naming: {
+		file: 'kebab-case',
+		class: 'PascalCase'
+	},
 	logLevels: ['warn', 'error'],
-	migrationsPath: path.resolve(__dirname)
 })
 ```
 
@@ -56,7 +60,7 @@ In this example, `migrationsPath: path.resolve(__dirname)` works because `cli.ts
 
 Each migration must implement `IMongoMigration`.
 
-Example: `src/infra/database/mongo/migrations/0001_create-cats-collection.ts`
+Example: `src/infra/database/mongo/migrations/20260315143000123-create-cats-collection.ts`
 
 ```ts
 import { IMongoMigration } from '@mikemajesty/mongo-migration'
@@ -64,7 +68,7 @@ import { Db } from 'mongodb'
 
 export class CreateCatsCollection implements IMongoMigration {
 	get version(): string {
-		return '0001'
+		return '20260315143000123'
 	}
 
 	async up(db: Db): Promise<void> {
@@ -129,7 +133,7 @@ Without parameters, rollback reads the changelog collection, sorts applied migra
 ### Roll back by version
 
 ```bash
-npm run migration-mongo:rollback -- version=0001
+npm run migration-mongo:rollback -- version=20260315143000123
 ```
 
 Runs the selected migration's `down` method and removes it from the changelog collection.
@@ -159,7 +163,11 @@ The file is created inside `migrationsPath`. After the file is created, import t
 | `changelogCollection` | Collection used to store applied migrations. |
 | `migrations` | Migration instances available to run or roll back. |
 | `migrationsPath` | Directory used by `migration:create` to write new migration files. |
+| `naming` | Naming formats for generated migration files and classes. Defaults to `kebab-case` files and `PascalCase` classes. |
 | `logLevels` | Nest logger levels passed to `CommandFactory.run`. |
+
+`naming.file` accepts `kebab-case`, `snake_case`, `camelCase`, or `PascalCase`. `naming.class` accepts `PascalCase`, `camelCase`, or `snake_case`. You can set either property independently; omitted properties use their defaults.
+
 
 ## Recommended Structure
 
@@ -170,15 +178,16 @@ src/
 			mongo/
 				migrations/
 					cli.ts
-					0001_create-cats-collection.ts
-					0002_add-user-index.ts
+					20260315143000123-create-cats-collection.ts
+					20260316100530987-add-user-index.ts
 ```
 
 The structure is only a recommendation. The CLI file can live anywhere as long as your imports, `migrationsPath`, and package scripts point to the correct locations.
 
 ## Notes
 
-- Use padded versions such as `0001`, `0002`, and `0010` so string sorting keeps the expected order.
+- New migration versions use the UTC timestamp format `YYYYMMDDHHmmssSSS` (milliseconds), so lexical sorting follows creation time.
+- Existing migrations can keep their current versions. Do not rename a migration or change its version after it has been applied.
 - `migration:create` creates the file but does not automatically update your CLI file.
 - Rollback depends on the `down` method. Write it carefully and test it before using it in production.
 - In production, run migrations before starting the application or as a separate deployment step.

@@ -1,0 +1,102 @@
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import { MigrationCreateCommand, MigrationRollbackCommand } from '../command'
+import { MigrationNamingOptions } from '../naming'
+import { MongoMigrationRunner } from '../runner'
+
+jest.mock('inquirer', () => ({
+  __esModule: true,
+  default: { prompt: jest.fn() }
+}))
+jest.mock('nest-commander', () => ({
+  Command: () => (target: any) => target,
+  CommandRunner: class {},
+  Option: () => () => undefined
+}))
+
+describe('MigrationCreateCommand', () => {
+  let migrationsPath: string
+
+  beforeEach(() => {
+    migrationsPath = mkdtempSync(join(tmpdir(), 'mongo-migration-test-'))
+    jest.spyOn(console, 'log').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+    rmSync(migrationsPath, { recursive: true, force: true })
+  })
+
+  function createCommand(
+    naming?: MigrationNamingOptions,
+    directory = migrationsPath
+  ): MigrationCreateCommand {
+    const runner = {
+      config: {
+        migrationsPath: directory,
+        migrations: [],
+        naming
+      }
+    } as unknown as MongoMigrationRunner
+    return new MigrationCreateCommand(runner)
+  }
+
+  it('rolls back a requested migration without exiting the host process', async () => {
+    const migration = { version: '20260315143000001' }
+    const runMigrations = jest.fn(async (_migrations: unknown[], _direction: string) => {})
+    const command = new MigrationRollbackCommand({
+      config: { migrations: [migration] },
+      runMigrations
+    } as unknown as MongoMigrationRunner)
+
+    await command.run([`version=${migration.version}`])
+
+    expect(runMigrations).toHaveBeenCalledWith([migration], 'down')
+  })
+
+  it('reports an unknown migration as an error', async () => {
+    const command = new MigrationRollbackCommand({
+      config: { migrations: [] },
+      runMigrations: jest.fn()
+    } as unknown as MongoMigrationRunner)
+
+    await expect(command.run(['version=missing'])).rejects.toThrow('Migration with version missing not found')
+  })
+
+  it('creates a timestamped kebab-case file and PascalCase class by default', async () => {
+    await createCommand().run(['AddUserIndex'])
+
+    const [fileName] = readdirSync(migrationsPath)
+    expect(fileName).toMatch(/^\d{17}_add-user-index\.ts$/)
+
+    const contents = readFileSync(join(migrationsPath, fileName), 'utf8')
+    expect(contents).toContain('export class AddUserIndex implements IMongoMigration')
+    expect(contents).toContain(`return '${fileName.slice(0, 17)}'`)
+  })
+
+  it('uses configured file and class naming independently', async () => {
+    await createCommand({ file: 'snake_case', class: 'camelCase' }).run(['AddUserIndex'])
+
+    const [fileName] = readdirSync(migrationsPath)
+    expect(fileName).toMatch(/^\d{17}_add_user_index\.ts$/)
+
+    const contents = readFileSync(join(migrationsPath, fileName), 'utf8')
+    expect(contents).toContain('export class addUserIndex implements IMongoMigration')
+  })
+
+  it('uses defaults for naming properties that are omitted', async () => {
+    await createCommand({ file: 'PascalCase' }).run(['AddUserIndex'])
+
+    const [fileName] = readdirSync(migrationsPath)
+    expect(fileName).toMatch(/^\d{17}_AddUserIndex\.ts$/)
+    expect(readFileSync(join(migrationsPath, fileName), 'utf8'))
+      .toContain('export class AddUserIndex implements IMongoMigration')
+  })
+
+  it('fails when the migration directory does not exist', async () => {
+    const command = createCommand(undefined, join(migrationsPath, 'missing'))
+    await expect(command.run(['AddUserIndex'])).rejects.toThrow('Migrations directory does not exist')
+  })
+})
