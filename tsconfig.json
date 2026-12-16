@@ -1,24 +1,33 @@
+
 {
   "compilerOptions": {
     "module": "CommonJS",
+    "moduleResolution": "node10",
+    "ignoreDeprecations": "6.0",
     "declaration": true,
-    "declarationMap": true,        // <-- adicione (ajuda no debug)
     "removeComments": true,
+    "lib": ["ES2022"],
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
-    "target": "ES2020",
+    "target": "ES2022",
     "resolveJsonModule": true,
     "sourceMap": true,
-    "lib": ["ES2020"],
-    "outDir": "./dist",
     "rootDir": "./src",
+    "outDir": "./dist",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@/test/*": ["./test/*"]
+    },
+    "incremental": true,
     "strict": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "moduleResolution": "node"
-  },
-  "include": ["src/**/*"],           // <-- adicione
-  "exclude": ["node_modules", "dist"] // <-- adicione
+    "strictNullChecks": true,
+    "noImplicitAny": true,
+    "strictBindCallApply": false,
+    "forceConsistentCasingInFileNames": false,
+    "noFallthroughCasesInSwitch": false,
+    "types": ["jest", "node"]
+  }
 }
