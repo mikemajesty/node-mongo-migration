@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { MigrationCreateCommand, MigrationRollbackCommand } from '../command'
-import { MigrationNamingOptions } from '../naming'
-import { MongoMigrationRunner } from '../runner'
+import { MigrationCreateCommand, MigrationRollbackCommand } from '../command.js'
+import { MigrationNamingOptions } from '../naming.js'
+import { MongoMigrationRunner } from '../runner.js'
 
 jest.mock('inquirer', () => ({
   __esModule: true,

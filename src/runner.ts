@@ -2,8 +2,8 @@ import { Db } from 'mongodb'
 
 import { bold, green, red, yellow } from 'colorette'
 import { MongoClient } from 'mongodb'
-import { IMongoMigration, IMongoMigrationRunner } from './adapter'
-import { MigrationNamingOptions } from './naming'
+import { IMongoMigration, IMongoMigrationRunner } from './adapter.js'
+import { MigrationNamingOptions } from './naming.js'
 export class MongoMigrationRunner implements IMongoMigrationRunner {
   private context = bold(green(MongoMigrationRunner.name))
   private client!: MongoClient

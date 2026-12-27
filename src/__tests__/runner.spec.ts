@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals'
 import { Db } from 'mongodb'
-import { IMongoMigration } from '../adapter'
-import { MongoMigrationRunner, MongoMigrationRunnerConfig } from '../runner'
+import { IMongoMigration } from '../adapter.js'
+import { MongoMigrationRunner, MongoMigrationRunnerConfig } from '../runner.js'
 
 type AnyMock = jest.Mock<(...args: any[]) => any>
 type ChangelogMock = {

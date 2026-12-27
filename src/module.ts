@@ -1,6 +1,6 @@
 import { DynamicModule, Module } from '@nestjs/common'
-import { MigrationCreateCommand, MigrationRollbackCommand, MigrationRunCommand, MigrationStatusCommand } from './command'
-import { MongoMigrationRunner, MongoMigrationRunnerConfig } from './runner'
+import { MigrationCreateCommand, MigrationRollbackCommand, MigrationRunCommand, MigrationStatusCommand } from './command.js'
+import { MongoMigrationRunner, MongoMigrationRunnerConfig } from './runner.js'
 
 @Module({})
 export class MongoMigrationModule {

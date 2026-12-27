@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals'
-import { MigrationCreateCommand, MigrationRollbackCommand, MigrationRunCommand, MigrationStatusCommand } from '../command'
-import { MongoMigrationModule } from '../module'
-import { MongoMigrationRunner } from '../runner'
+import { MigrationCreateCommand, MigrationRollbackCommand, MigrationRunCommand, MigrationStatusCommand } from '../command.js'
+import { MongoMigrationModule } from '../module.js'
+import { MongoMigrationRunner } from '../runner.js'
 
 jest.mock('inquirer', () => ({
   __esModule: true,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals'
 import { join } from 'path'
 import { tmpdir } from 'os'
-import { addMigrationToCliSource } from '../cli-updater'
+import { addMigrationToCliSource } from '../cli-updater.js'
 
 describe('addMigrationToCliSource', () => {
   const workspace = join(tmpdir(), 'mongo-migration-cli-updater')

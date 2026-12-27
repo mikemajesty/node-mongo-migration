@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
-import { DEFAULT_MIGRATION_NAMING, formatMigrationName } from '../naming'
+import { DEFAULT_MIGRATION_NAMING, formatMigrationName } from '../naming.js'
 
 describe('formatMigrationName', () => {
   it('uses kebab-case filenames and PascalCase classes by default', () => {

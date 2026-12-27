@@ -1,11 +1,11 @@
 import { bold, green, red } from 'colorette'
 import inquirer from 'inquirer'
 import { Command, CommandRunner, Option } from 'nest-commander'
-import { MongoMigrationRunner } from './runner'
+import { MongoMigrationRunner } from './runner.js'
 import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { extname, resolve } from 'path'
-import { DEFAULT_MIGRATION_NAMING, formatMigrationName } from './naming'
-import { addMigrationToCliSource } from './cli-updater'
+import { DEFAULT_MIGRATION_NAMING, formatMigrationName } from './naming.js'
+import { addMigrationToCliSource } from './cli-updater.js'
 
 @Command({ name: 'migration:run', options: { isDefault: true } })
 export class MigrationRunCommand extends CommandRunner {

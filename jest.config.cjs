@@ -1,12 +1,18 @@
 module.exports = {
-  preset: 'ts-jest/presets/default-esm',
   testEnvironment: 'node',
   extensionsToTreatAsEsm: ['.ts'],
   transform: {
-    '^.+\\.ts$': ['ts-jest', { useESM: true }]
+    '^.+\\.ts$': [
+      '@swc/jest',
+      {
+        module: {
+          type: 'es6'
+        }
+      }
+    ]
   },
   transformIgnorePatterns: [
-    '/node_modules/(?!(@faker-js/faker|randexp)/)'
+    '/node_modules/(?!(@faker-js/faker|randexp|inquirer)/)'
   ],
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1'
@@ -14,4 +20,4 @@ module.exports = {
   roots: ['<rootDir>/src'],
   testMatch: ['**/__tests__/**/*.ts', '**/?(*.)+(spec|test).ts'],
   moduleFileExtensions: ['ts', 'js', 'json']
-};
+}

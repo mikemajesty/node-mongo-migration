@@ -1,16 +1,14 @@
 
 {
   "compilerOptions": {
-    "module": "CommonJS",
-    "moduleResolution": "node10",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
     "ignoreDeprecations": "6.0",
     "declaration": true,
     "removeComments": true,
     "lib": ["ES2022"],
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
     "target": "ES2022",
     "resolveJsonModule": true,
     "sourceMap": true,

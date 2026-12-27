@@ -1,7 +1,7 @@
 import { CommandFactory } from "nest-commander";
-import { MongoMigrationModule } from "./module";
-import { IMongoMigration } from "./adapter";
-import { MigrationNamingOptions } from "./naming";
+import { MongoMigrationModule } from "./module.js";
+import { IMongoMigration } from "./adapter.js";
+import { MigrationNamingOptions } from "./naming.js";
 
 export type MongoMigrationInput = {
   uri: string;
